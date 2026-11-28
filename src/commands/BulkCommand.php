@@ -7,6 +7,7 @@ use Countable;
 use Doctrine\Common\Collections\ArrayCollection;
 use hiapi\Core\commands\CommandFactory;
 use IteratorAggregate;
+use Traversable;
 
 /**
  * Class BulkCommand
@@ -19,7 +20,7 @@ use IteratorAggregate;
 final class BulkCommand extends BaseCommand implements Countable, IteratorAggregate, ArrayAccess
 {
     /**
-     * @var ArrayCollection
+     * @var ArrayCollection<array-key, BaseCommand>
      */
     private $collection;
 
@@ -49,7 +50,7 @@ final class BulkCommand extends BaseCommand implements Countable, IteratorAggreg
             $this->collection->add($this->factory->createByClass($this->commandClassName));
         }
 
-        return self::loadMultiple($this->collection, $data, $formName);
+        return self::loadMultiple($this->collection->toArray(), $data, $formName);
     }
 
     #[\Override]
@@ -77,7 +78,7 @@ final class BulkCommand extends BaseCommand implements Countable, IteratorAggreg
      * @inheritDoc
      */
     #[\Override]
-    public function getIterator()
+    public function getIterator(): Traversable
     {
         return $this->collection->getIterator();
     }
@@ -86,7 +87,7 @@ final class BulkCommand extends BaseCommand implements Countable, IteratorAggreg
      * @inheritDoc
      */
     #[\Override]
-    public function offsetExists($offset)
+    public function offsetExists($offset): bool
     {
         return $this->collection->offsetExists($offset);
     }
@@ -95,7 +96,7 @@ final class BulkCommand extends BaseCommand implements Countable, IteratorAggreg
      * @inheritDoc
      */
     #[\Override]
-    public function offsetGet($offset)
+    public function offsetGet($offset): mixed
     {
         return $this->collection->offsetGet($offset);
     }
@@ -104,17 +105,17 @@ final class BulkCommand extends BaseCommand implements Countable, IteratorAggreg
      * @inheritDoc
      */
     #[\Override]
-    public function offsetSet($offset, $value)
+    public function offsetSet($offset, $value): void
     {
-        return $this->collection->offsetSet($offset, $value);
+        $this->collection->offsetSet($offset, $value);
     }
 
     /**
      * @inheritDoc
      */
     #[\Override]
-    public function offsetUnset($offset)
+    public function offsetUnset($offset): void
     {
-        return $this->collection->offsetUnset($offset);
+        $this->collection->offsetUnset($offset);
     }
 }

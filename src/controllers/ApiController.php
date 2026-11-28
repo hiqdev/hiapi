@@ -26,6 +26,8 @@ use yii\web\Response;
  * Class ApiController
  *
  * @author Dmytro Naumenko <d.naumenko.a@gmail.com>
+ *
+ * @extends Controller<Module>
  */
 class ApiController extends Controller
 {
@@ -65,7 +67,7 @@ class ApiController extends Controller
 
     public function actionCommand($version, $resource, $action, $bulk = false) // todo: use $version, $bulk
     {
-        $handledCommand = $this->autoBus->runCommand($this->buildCommandName($resource, $action, $bulk), []);
+        $handledCommand = $this->autoBus->runCommand($this->buildCommandName($resource, $action), []);
 
         $this->response->getHeaders()->fromArray($handledCommand->getHeaders());
         $this->response->setStatusCode($handledCommand->getStatusCode());
@@ -75,7 +77,7 @@ class ApiController extends Controller
         return $this->response->send();
     }
 
-    private function buildCommandName($resource, $action, $bulk = false) // todo use $bulk
+    private function buildCommandName($resource, $action)
     {
         return $resource . ucfirst((string) $action);
     }

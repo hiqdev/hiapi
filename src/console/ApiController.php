@@ -19,6 +19,8 @@ use yii\helpers\Inflector;
  * Class ApiController
  *
  * @author Andrii Vasyliev <sol@hiqdev.com>
+ *
+ * @extends Controller<Module>
  */
 class ApiController extends Controller
 {
@@ -48,7 +50,7 @@ class ApiController extends Controller
         echo print_r($result, true);
     }
 
-    private function buildCommandName($resource, $action, $bulk = false) // todo use $bulk
+    private function buildCommandName($resource, $action)
     {
         return $resource . ucfirst(Inflector::id2camel($action));
     }

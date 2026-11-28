@@ -17,6 +17,9 @@
     ignoreInternalFunctionFalseReturn="false"
     errorBaseline="psalm-baseline.xml"
 >
+    <stubs>
+        <file name="vendor/yiisoft/yii2/BaseYii.php"/>
+    </stubs>
     <projectFiles>
         <directory name="src"/>
         <ignoreFiles>

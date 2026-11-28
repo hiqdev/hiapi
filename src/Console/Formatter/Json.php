@@ -42,7 +42,7 @@ final class Json extends ContentOnly
             '_error_ops' => array_filter([
                 'at' => Json::class,
                 'class' => $source::class,
-                'data' =>  $system ? $e->getData() : null,
+                'data' =>  $e instanceof SystemError ? $e->getData() : null,
                 'message' => getenv('ENV') === 'prod' ? '' : $source->getMessage(),
             ]),
         ]);

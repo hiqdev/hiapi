@@ -4,7 +4,7 @@
 namespace hiapi\middlewares;
 
 use hiapi\commands\BaseCommand;
-use WoohooLabs\Yin\JsonApi\Document\AbstractSuccessfulDocument;
+use WoohooLabs\Yin\JsonApi\Schema\Document\ResourceDocumentInterface;
 use yii\base\InvalidConfigException;
 
 /**
@@ -16,7 +16,7 @@ interface JsonApiMiddlewareInterface
 {
     /**
      * @param BaseCommand $command
-     * @return AbstractSuccessfulDocument|\WoohooLabs\Yin\JsonApi\Schema\Document\AbstractSuccessfulDocument
+     * @return ResourceDocumentInterface
      * @throws InvalidConfigException
      * @throws \yii\di\NotInstantiableException
      */

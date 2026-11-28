@@ -75,7 +75,8 @@
         "guzzlehttp/guzzle": "^7.0",
         "yiisoft/router": "^4.0",
         "yiisoft/router-fastroute": "^4.0",
-        "yiisoft/middleware-dispatcher": "^5.0"
+        "yiisoft/middleware-dispatcher": "^5.0",
+        "aura/router": "^3.0"
     },
     "suggest": {
         "woohoolabs/yin": "To work with JsonAPI requests/responses",

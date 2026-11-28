@@ -16,7 +16,7 @@ final readonly class OpenAPISchemaAction
         $this->openApiGenerator = $openApiGenerator;
     }
 
-    public function __invoke(OpenAPISchemaCommand $command)
+    public function __invoke(OpenAPISchemaCommand $_command)
     {
         $openApi = $this->openApiGenerator->__invoke();
         $json = Writer::writeToJson($openApi);

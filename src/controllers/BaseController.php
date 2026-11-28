@@ -13,6 +13,9 @@ namespace hiapi\controllers;
 use hiqdev\yii\compat\yii;
 use yii\helpers\Inflector;
 
+/**
+ * @extends \yii\web\Controller<\yii\base\Module>
+ */
 abstract class BaseController extends \yii\web\Controller
 {
     #[\Override]

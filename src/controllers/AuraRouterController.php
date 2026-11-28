@@ -8,6 +8,9 @@ use yii\base\Module;
 use yii\web\Controller;
 use yii\web\Response;
 
+/**
+ * @extends Controller<Module>
+ */
 class AuraRouterController extends Controller
 {
     /**
@@ -32,7 +35,6 @@ class AuraRouterController extends Controller
     public function actionRoute()
     {
         $request = \GuzzleHttp\Psr7\ServerRequest::fromGlobals();
-        /** @var \Aura\Router\RouterContainer $router */
         $router = $this->aura;
 
         $route = $router->getMatcher()->match($request);

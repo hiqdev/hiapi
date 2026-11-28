@@ -9,9 +9,9 @@ use hiapi\commands\SearchCommand;
 use hiapi\jsonApi\SearchCountDocument;
 use League\Tactician\Middleware;
 use Psr\Container\ContainerInterface;
-use WoohooLabs\Yin\JsonApi\Document\AbstractSuccessfulDocument;
 use WoohooLabs\Yin\JsonApi\Document\ErrorDocument;
 use WoohooLabs\Yin\JsonApi\JsonApi;
+use WoohooLabs\Yin\JsonApi\Schema\Document\ResourceDocumentInterface;
 use WoohooLabs\Yin\JsonApi\Schema\Error;
 
 /**
@@ -51,7 +51,7 @@ class JsonApiMiddleware implements JsonApiMiddlewareInterface, Middleware
 
     /**
      * @param BaseCommand $command
-     * @return AbstractSuccessfulDocument|\WoohooLabs\Yin\JsonApi\Schema\Document\AbstractSuccessfulDocument
+     * @return ResourceDocumentInterface
      */
     public function getSuccessDocumentFor($command)
     {

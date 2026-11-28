@@ -31,6 +31,7 @@ use hiapi\endpoints\Module\Permission\PermissionAwareBuilderTrait;
  * @implements InOutControlBuilderInterface<EndpointBuilder>
  * @implements MiddlewareBuilderInterface<EndpointBuilder>
  * @implements ExamplesAwareBuilderInterface<EndpointBuilder>
+ * @implements DescriptionBuilderInterface<EndpointBuilder>
  */
 class EndpointBuilder implements
     EndpointBuilderInterface,

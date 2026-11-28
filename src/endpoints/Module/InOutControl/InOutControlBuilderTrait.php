@@ -6,25 +6,21 @@ namespace hiapi\endpoints\Module\InOutControl;
 use hiapi\endpoints\EndpointConfiguration;
 use hiapi\endpoints\EndpointConfigurationInterface;
 use hiapi\endpoints\Exception\EndpointBuildingException;
-use hiapi\endpoints\Module\InOutControl\VO\Collection;
 
 /**
  * Trait InOutControlBuilderTrait
  *
  * @author Dmytro Naumenko <d.naumenko.a@gmail.com>
- *
- * @template TakenType as class-string<BaseCommand>|Collection
- * @template ReturnedType as Collection|Collection<object>
  */
 trait InOutControlBuilderTrait
 {
     /**
-     * @psalm-var TakenType
+     * @psalm-var class-string|object
      */
     protected $take;
 
     /**
-     * @psalm-var ReturnedType
+     * @psalm-var class-string|object
      */
     protected $return;
 
@@ -34,7 +30,7 @@ trait InOutControlBuilderTrait
     protected $returnIsNullable = false;
 
     /**
-     * @psalm-param TakenType $classNameOrObject
+     * @psalm-param class-string|object $classNameOrObject
      * @return $this
      */
     public function take($classNameOrObject): self
@@ -45,7 +41,7 @@ trait InOutControlBuilderTrait
     }
 
     /**
-     * @psalm-param TakenType $classNameOrObject
+     * @psalm-param class-string|object $classNameOrObject
      * @return $this
      */
     public function return($classNameOrObject): self
@@ -56,7 +52,7 @@ trait InOutControlBuilderTrait
     }
 
     /**
-     * @psalm-param TakenType $classNameOrObject
+     * @psalm-param class-string|object $classNameOrObject
      * @return $this
      */
     public function returnNullable($classNameOrObject): self

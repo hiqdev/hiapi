@@ -10,6 +10,9 @@
 
 namespace hiapi\console;
 
+/**
+ * @extends \yii\console\Controller<\yii\base\Module>
+ */
 class HiapiController extends \yii\console\Controller
 {
     public function actionHandle()

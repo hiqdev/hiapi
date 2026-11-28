@@ -12,6 +12,9 @@ namespace hiapi\controllers;
 
 use hiqdev\yii\compat\yii;
 
+/**
+ * @extends \yii\base\Action<BaseController>
+ */
 class CommandAction extends \yii\base\Action
 {
     protected $_command;

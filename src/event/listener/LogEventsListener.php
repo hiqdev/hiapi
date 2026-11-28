@@ -56,7 +56,7 @@ class LogEventsListener implements ListenerInterface
     private function serializeEvent(EventInterface $event): ?string
     {
         if ($event instanceof JsonSerializable) {
-            return json_encode($event->jsonSerialize());
+            return (string) json_encode($event->jsonSerialize());
         }
 
         return null;

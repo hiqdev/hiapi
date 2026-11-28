@@ -8,6 +8,8 @@ use yii\filters\auth\AuthMethod;
  * QueryParamAuth is an action filter that supports the authentication based on the access token passed through a query parameter.
  *
  * @author Qiang Xue <qiang.xue@gmail.com>
+ *
+ * @extends AuthMethod<\yii\base\Component>
  */
 class QueryParamAuth extends AuthMethod
 {

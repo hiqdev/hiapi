@@ -11,6 +11,8 @@ use yii\console\ExitCode;
  * Class QueueController
  *
  * @author Dmytro Naumenko <d.naumenko.a@gmail.com>
+ *
+ * @extends \yii\console\Controller<Module>
  */
 class QueueController extends \yii\console\Controller
 {

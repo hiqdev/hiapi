@@ -8,37 +8,37 @@ use WoohooLabs\Yin\JsonApi\Schema\Resource\AbstractResource;
 
 final class EmptyResource extends AbstractResource
 {
-    public function getType($entity): string
+    public function getType($object): string
     {
         return 'empty';
     }
 
-    public function getId($entity): string
+    public function getId($object): string
     {
         return '';
     }
 
-    public function getMeta($entity): array
+    public function getMeta($object): array
     {
         return [];
     }
 
-    public function getLinks($entity): ?ResourceLinks
+    public function getLinks($object): ?ResourceLinks
     {
         return null;
     }
 
-    public function getAttributes($entity): array
+    public function getAttributes($object): array
     {
         return [];
     }
 
-    public function getDefaultIncludedRelationships($entity): array
+    public function getDefaultIncludedRelationships($object): array
     {
         return [];
     }
 
-    public function getRelationships($entity): array
+    public function getRelationships($object): array
     {
         return [];
     }
