@@ -43,10 +43,9 @@ Processes the command inside EndpointProcessor:
 - **Auth happens in HTTP layer** (step 9), **permissions check in command layer** (step 2 inner).
 - **Events** are stored during handler execution, released AFTER handler succeeds
   via EventEmitterMiddleware. If exception occurs before release, events don't emit.
-- **JsonApiMiddleware** wraps the command result. Never serialize manually in handlers.
+- **LegacyResponderMiddleware** wraps the command result. Never serialize manually in handlers.
 - **Exception handling splits**: HTTP exceptions → ExceptionMiddleware (HTTP 4xx/5xx);
-  command exceptions → HandleExceptionsMiddleware → CommandError objects → serialized by JsonApi.
-- `ENABLE_JSONAPI_RESPONSE` env var switches between JsonApiMiddleware and LegacyResponderMiddleware.
+  command exceptions → HandleExceptionsMiddleware → CommandError objects → serialized by LegacyResponderMiddleware as `_error`.
 
 ## Authentication Detail
 

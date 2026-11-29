@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="6.x-dev@7fcf2a074d1f14f0a795c2094ee3e55df1c40b65">
-  <file src="src/Auth/HiamUserIdenity.php">
-    <MethodSignatureMismatch>
-      <code><![CDATA[public static function findIdentityByAccessToken($token, $type = null)]]></code>
-    </MethodSignatureMismatch>
-  </file>
   <file src="src/Console/ServerRequestFactory.php">
     <PossiblyUndefinedArrayOffset>
       <code><![CDATA[$vs[1]]]></code>
@@ -18,11 +13,6 @@
       <code><![CDATA[$msg->get_properties()['content_type']]]></code>
     </PossiblyUndefinedStringArrayOffset>
   </file>
-  <file src="src/_ideas/MiddlewareAttribute.php">
-    <UndefinedClass>
-      <code><![CDATA[AttributeInterface]]></code>
-    </UndefinedClass>
-  </file>
   <file src="src/console/ApiController.php">
     <PossiblyUndefinedArrayOffset>
       <code><![CDATA[$action]]></code>
@@ -30,48 +20,5 @@
     <PossiblyUndefinedIntArrayOffset>
       <code><![CDATA[$params[0]]]></code>
     </PossiblyUndefinedIntArrayOffset>
-  </file>
-  <file src="src/console/ServerRequest.php">
-    <UndefinedThisPropertyFetch>
-      <code><![CDATA[$this->_params]]></code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="src/controllers/BaseController.php">
-    <UndefinedClass>
-      <code><![CDATA[\hiapi\filters\ContentNegotiator]]></code>
-    </UndefinedClass>
-  </file>
-  <file src="src/jsonApi/NewResourceCreatedDocument.php">
-    <UndefinedClass>
-      <code><![CDATA[AbstractSuccessfulDocument]]></code>
-    </UndefinedClass>
-  </file>
-  <file src="src/jsonApi/ResourceCreatedDocument.php">
-    <UndefinedClass>
-      <code><![CDATA[AbstractSuccessfulDocument]]></code>
-    </UndefinedClass>
-  </file>
-  <file src="src/jsonApi/SearchCountDocument.php">
-    <UndefinedClass>
-      <code><![CDATA[AbstractSuccessfulDocument]]></code>
-    </UndefinedClass>
-  </file>
-  <file src="src/middlewares/JsonApiMiddleware.php">
-    <InvalidArgument>
-      <code><![CDATA[$result->getStatusCode()]]></code>
-      <code><![CDATA[[
-                Error::create()
-                    ->setTitle($result->getException()->getMessage())
-                    ->setMeta($result->getCommand()->getAttributes())
-                ,
-            ]]]></code>
-    </InvalidArgument>
-    <MissingDependency>
-      <code><![CDATA[SearchCountDocument]]></code>
-    </MissingDependency>
-    <UndefinedClass>
-      <code><![CDATA[Error]]></code>
-      <code><![CDATA[ErrorDocument]]></code>
-    </UndefinedClass>
   </file>
 </files>
