@@ -30,7 +30,7 @@ abstract class AuthMiddleware implements MiddlewareInterface
     {
         $header = $request->getHeaderLine('Authorization');
         if (preg_match('/^Bearer\s+([a-zA-Z0-9._-]{30,})$/', $header, $matches)) {
-            return $matches[1];
+            return $matches[1] ?? null;
         }
 
         return null;

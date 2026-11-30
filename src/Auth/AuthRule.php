@@ -19,7 +19,6 @@ use Webmozart\Assert\Assert;
  * Class AuthRule
  *
  * @author Dmytro Naumenko <d.naumenko.a@gmail.com>
- * @psalm-immutable
  */
 final class AuthRule
 {
@@ -68,7 +67,10 @@ final class AuthRule
 
     public function applyToSpecification(Specification $specification): Specification
     {
-        $specification->where[self::class] = $this;
+        /** @var array|null $where */
+        $where = $specification->where;
+        $where[self::class] = $this;
+        $specification->where = $where;
 
         return $specification;
     }

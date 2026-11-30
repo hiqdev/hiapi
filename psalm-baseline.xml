@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="6.x-dev@7fcf2a074d1f14f0a795c2094ee3e55df1c40b65">
+  <file src="src/Console/ServerRequestFactory.php">
+    <PossiblyUndefinedArrayOffset>
+      <code><![CDATA[$vs[1]]]></code>
+    </PossiblyUndefinedArrayOffset>
+    <PossiblyUndefinedStringArrayOffset>
+      <code><![CDATA[$GLOBALS['argv']]]></code>
+    </PossiblyUndefinedStringArrayOffset>
+  </file>
+  <file src="src/Service/Queue/QueueConsumerService.php">
+    <PossiblyUndefinedStringArrayOffset>
+      <code><![CDATA[$msg->get_properties()['content_type']]]></code>
+    </PossiblyUndefinedStringArrayOffset>
+  </file>
+  <file src="src/console/ApiController.php">
+    <PossiblyUndefinedArrayOffset>
+      <code><![CDATA[$action]]></code>
+    </PossiblyUndefinedArrayOffset>
+    <PossiblyUndefinedIntArrayOffset>
+      <code><![CDATA[$params[0]]]></code>
+    </PossiblyUndefinedIntArrayOffset>
+  </file>
+</files>

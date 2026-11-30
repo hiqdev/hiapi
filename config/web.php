@@ -58,9 +58,7 @@ $components = [
 $singletons = [
 /// BUS
     'bus.responder-middleware' => [
-        '__class' => ($_ENV['ENABLE_JSONAPI_RESPONSE'] ?? false)
-            ? \hiapi\middlewares\JsonApiMiddleware::class
-            : \hiapi\middlewares\LegacyResponderMiddleware::class,
+        '__class' => \hiapi\middlewares\LegacyResponderMiddleware::class,
     ],
     'bus.handle-exceptions-middleware' => \hiapi\middlewares\HandleExceptionsMiddleware::class,
     'bus.loader-middleware' => \hiqdev\yii2\autobus\bus\LoadFromRequestMiddleware::class,

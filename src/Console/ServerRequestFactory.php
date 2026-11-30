@@ -2,14 +2,12 @@
 
 namespace hiapi\Core\Console;
 
-use AllowDynamicProperties;
 use Laminas\Diactoros\ServerRequest;
 use Laminas\Diactoros\Uri;
 
 /**
  * Class for marshaling a request object sent with console.
  */
-#[AllowDynamicProperties]
 class ServerRequestFactory
 {
     public const PROTOCOL_VERSION = '1.1';
@@ -56,7 +54,7 @@ class ServerRequestFactory
     private function parseGlobals()
     {
         $argv = $GLOBALS['argv'];
-        $this->program = array_shift($argv);
+        array_shift($argv);
         while ($argv[0][0]=='-') {
             $vs = explode('=', substr((string) array_shift($argv), 1), 2);
             $this->ops[$vs[0]] = $vs[1] ?? true;

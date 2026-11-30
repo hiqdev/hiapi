@@ -21,27 +21,27 @@ abstract class AttributionBasedResource extends AbstractResource
     {
     }
 
-    public function getType($entity): string
+    public function getType($object): string
     {
         return lcfirst(substr(strrchr(static::class, '\\'), 1, -8));
     }
 
-    public function getId($entity): string
+    public function getId($object): string
     {
-        return (string)$entity->getId();
+        return (string)$object->getId();
     }
 
-    public function getMeta($entity): array
+    public function getMeta($object): array
     {
         return [];
     }
 
-    public function getLinks($entity): ?ResourceLinks
+    public function getLinks($object): ?ResourceLinks
     {
         return null;
     }
 
-    public function getAttributes($entity): array
+    public function getAttributes($object): array
     {
         $res = [];
         foreach ($this->getAttribution()->attributes() as $key => $type) {
@@ -49,7 +49,7 @@ abstract class AttributionBasedResource extends AbstractResource
                 continue;
             }
             foreach ([$key, 'get' . ucfirst($key)] as $method) {
-                if (method_exists($entity, $method)) {
+                if (method_exists($object, $method)) {
                     $res[$key] = $this->buildAttributeMethod($method, $type);
                     break;
                 }
@@ -75,17 +75,17 @@ abstract class AttributionBasedResource extends AbstractResource
         return fn($po): ?string => $po->{$method}();
     }
 
-    public function getDefaultIncludedRelationships($entity): array
+    public function getDefaultIncludedRelationships($object): array
     {
         return array_keys($this->getAttribution()->relations());
     }
 
-    public function getRelationships($entity): array
+    public function getRelationships($object): array
     {
         $res = [];
         foreach ($this->getAttribution()->relations() as $key => $type) {
             foreach ([$key, 'get' . ucfirst($key)] as $method) {
-                if (method_exists($entity, $method)) {
+                if (method_exists($object, $method)) {
                     $res[$key] = fn($po) => ToOneRelationship::create()
                         ->setData($po->{$method}(), $this->getResourceFor($type))
                         ->omitDataWhenNotIncluded();

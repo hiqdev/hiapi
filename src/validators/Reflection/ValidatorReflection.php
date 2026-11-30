@@ -47,7 +47,7 @@ class ValidatorReflection
     public function getPattern(): ?string 
     {
         if ($this->reflection->isSubclassOf(RegularExpressionValidator::class)) {
-            return $this->reflection->getDefaultProperties()['pattern'];
+            return $this->reflection->getProperty('pattern')->getDefaultValue();
         }
 
         return null;

@@ -72,7 +72,7 @@ class EndpointMiddleware implements MiddlewareInterface
      *       pagination headers.
      *
      * @param array|ArrayCollection|object|mixed $result
-     * @return array|string|null|boolean
+     * @return mixed
      */
     private function transformResult($result)
     {

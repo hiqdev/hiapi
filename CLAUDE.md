@@ -17,4 +17,4 @@ Two independent middleware chains exist: PSR-15 HTTP (outer) and Tactician comma
 
 Do not add business logic here — this is infrastructure only.
 New middleware must be registered in the web config.
-JSON:API serialization is handled by JsonApiMiddleware — do not serialize manually in handlers.
+Command results are serialized by LegacyResponderMiddleware — do not serialize manually in handlers.

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace hiapi\Core\Endpoint\Middleware;
 
-use hiapi\commands\SearchCommand;
 use hiapi\Service\Customer\AccountClientIdResolverInterface;
 use League\Tactician\Middleware;
 use Ramsey\Uuid\Uuid;
@@ -16,7 +15,7 @@ final readonly class FixCustomerIdSpecification implements Middleware
     }
 
     /**
-     * @param SearchCommand $command
+     * @param object $command
      */
     public function execute($command, callable $next)
     {

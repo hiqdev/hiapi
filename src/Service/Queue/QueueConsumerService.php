@@ -61,7 +61,7 @@ class QueueConsumerService
             }
         };
 
-        $channel->basic_qos(null, 1, null);
+        $channel->basic_qos(0, 1, false);
         $channel->basic_consume($queueName, '', false, false, false, false, $callback);
 
         while ($channel->callbacks && $maxProcessedMessagesCount > 0) {
@@ -75,7 +75,7 @@ class QueueConsumerService
     {
         Console::error(' [E] Error: ' . $exception->getMessage());
         $this->logger->warning('Failed to handle message: ' . $exception->getMessage(), ['amqpMessage' => $message, 'exception' => $exception]);
-        $this->storeRejected($queueName, $message, $exception);
+        $this->storeRejected($queueName, $message);
     }
 
     /**
@@ -142,7 +142,7 @@ class QueueConsumerService
         $this->logger->debug('Delayed message for ' . $delayDuration . 'ms', ['amqpMessage' => $msg, 'exception' => $exception]);
     }
 
-    private function storeRejected(string $queueName, AMQPMessage $message, \Exception $exception): void
+    private function storeRejected(string $queueName, AMQPMessage $message): void
     {
         $channel = $this->amqp->channel();
         $failedExchange = "$queueName.failed";

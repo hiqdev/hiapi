@@ -2,7 +2,6 @@
 
 namespace hiapi\Core\Http\Psr15\Middleware;
 
-use hiapi\legacy\lib\deps\err;
 use Laminas\Diactoros\Response;
 use Lcobucci\ContentNegotiation\UnformattedResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -12,6 +11,8 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class QuietMiddleware implements MiddlewareInterface
 {
+    private const ERROR_KEY = '_error';
+
     /**
      * @inheritDoc
      */
@@ -36,7 +37,7 @@ class QuietMiddleware implements MiddlewareInterface
         if ($data instanceof \Throwable) {
             return false;
         }
-        if (is_array($data) && err::is($data)) {
+        if (is_array($data) && array_key_exists(self::ERROR_KEY, $data)) {
             return false;
         }
 

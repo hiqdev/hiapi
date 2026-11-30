@@ -101,11 +101,12 @@ class PublishToExchangeListener extends AbstractListener
         $className = new \ReflectionClass($event)->getShortName();
 
         foreach (['Was', 'WillBe', 'Will'] as $keyword) {
-            if (!str_contains($className, $keyword)) {
+            $parts = explode($keyword, $className);
+            if (count($parts) < 2) {
                 continue;
             }
 
-            [$object, $eventName] = explode($keyword, $className);
+            [$object, $eventName] = $parts;
 
             $object = Inflector::camel2id($object);
             $eventName = Inflector::camel2id($eventName);
