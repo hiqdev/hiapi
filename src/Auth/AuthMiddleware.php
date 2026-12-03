@@ -38,8 +38,16 @@ abstract class AuthMiddleware implements MiddlewareInterface
 
     public function getParam(ServerRequestInterface $request, string $name): ?string
     {
-        $value = $request->getParsedBody()[$name] ?? $request->getQueryParams()[$name] ?? null;
+        return $this->toStringOrNull($this->findRawParam($request, $name));
+    }
 
+    private function findRawParam(ServerRequestInterface $request, string $name): mixed
+    {
+        return $request->getParsedBody()[$name] ?? $request->getQueryParams()[$name] ?? null;
+    }
+
+    private function toStringOrNull(mixed $value): ?string
+    {
         return is_scalar($value) ? (string) $value : null;
     }
 }
