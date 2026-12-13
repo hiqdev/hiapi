@@ -10,29 +10,85 @@ use PHPUnit\Framework\TestCase;
 
 class RealIpResolverTest extends TestCase
 {
-    private const TRUSTED_PROXY = '10.0.0.5';
-    private const TRUSTED_BACKEND = '10.0.0.6';
-    private const UNTRUSTED_CLIENT = '203.0.113.7';
-    private const FORWARDED_CLIENT = '198.51.100.20';
-    private const FORGED_IP = '192.0.2.66';
-    private const FORGED_TRUSTED_IP = '10.0.0.9';
+    private const OUR_NETWORK = '10.0.0.0/8';
+    private const OUR_PROXY = '10.0.0.5';
+    private const OUR_BACKEND = '10.0.0.6';
+    private const CLIENT = '203.0.113.7';
+    private const FORGED = '192.0.2.66';
+    private const FORGED_OURS = '10.0.0.9';
 
-    public static function clientIpProvider(): iterable
+    public function testDirectCallerIsTheRealIpWhateverItsHeaderSays(): void
     {
-        yield 'untrusted remote ignores the header' => [self::UNTRUSTED_CLIENT, self::FORWARDED_CLIENT, self::UNTRUSTED_CLIENT];
-        yield 'trusted proxy without the header' => [self::TRUSTED_PROXY, '', self::TRUSTED_PROXY];
-        yield 'trusted proxy forwards a valid IP' => [self::TRUSTED_PROXY, self::FORWARDED_CLIENT . ', ' . self::TRUSTED_BACKEND, self::FORWARDED_CLIENT];
-        yield 'trusted proxy forwards a non-IP value' => [self::TRUSTED_PROXY, 'unknown', self::TRUSTED_PROXY];
-        yield 'trusted proxy forwards an IP with a port' => [self::TRUSTED_PROXY, self::FORWARDED_CLIENT . ':443', self::TRUSTED_PROXY];
-        yield 'forged IP in front of the real client' => [self::TRUSTED_PROXY, self::FORGED_IP . ', ' . self::UNTRUSTED_CLIENT, self::UNTRUSTED_CLIENT];
-        yield 'forged trusted IP in front of the real client' => [self::TRUSTED_PROXY, self::FORGED_TRUSTED_IP . ', ' . self::UNTRUSTED_CLIENT, self::UNTRUSTED_CLIENT];
+        $resolver = $this->createResolver();
+
+        $realIp = $resolver->resolve(self::CLIENT, self::FORGED);
+
+        $this->assertSame(self::CLIENT, $realIp);
     }
 
-    #[DataProvider('clientIpProvider')]
-    public function testResolve(string $remoteAddr, string $forwardedFor, string $expectedIp): void
+    public function testOurProxyIsTheRealIpWhenItForwardsNoHeader(): void
     {
-        $resolver = new RealIpResolver(new TrustedNetworks(['10.0.0.0/8' => 1]));
+        $resolver = $this->createResolver();
 
-        $this->assertSame($expectedIp, $resolver->resolve($remoteAddr, $forwardedFor));
+        $realIp = $resolver->resolve(self::OUR_PROXY, '');
+
+        $this->assertSame(self::OUR_PROXY, $realIp);
+    }
+
+    public function testClientBehindOurServersIsTheRealIp(): void
+    {
+        $resolver = $this->createResolver();
+
+        $realIp = $resolver->resolve(self::OUR_PROXY, $this->chain([self::CLIENT, self::OUR_BACKEND]));
+
+        $this->assertSame(self::CLIENT, $realIp);
+    }
+
+    public static function forgedChains(): iterable
+    {
+        yield 'any address' => [[self::FORGED, self::CLIENT]];
+        yield 'an address of our own network' => [[self::FORGED_OURS, self::CLIENT]];
+    }
+
+    /**
+     * @param list<string> $hops
+     */
+    #[DataProvider('forgedChains')]
+    public function testAddressWrittenByTheCallerIsIgnored(array $hops): void
+    {
+        $resolver = $this->createResolver();
+
+        $realIp = $resolver->resolve(self::OUR_PROXY, $this->chain($hops));
+
+        $this->assertSame(self::CLIENT, $realIp);
+    }
+
+    public static function malformedEntries(): iterable
+    {
+        yield 'not an IP' => ['unknown'];
+        yield 'IP with a port' => [self::CLIENT . ':443'];
+    }
+
+    #[DataProvider('malformedEntries')]
+    public function testMalformedEntryStopsAtTheLastOfOurServers(string $entry): void
+    {
+        $resolver = $this->createResolver();
+
+        $realIp = $resolver->resolve(self::OUR_PROXY, $entry);
+
+        $this->assertSame(self::OUR_PROXY, $realIp);
+    }
+
+    private function createResolver(): RealIpResolver
+    {
+        return new RealIpResolver(new TrustedNetworks([self::OUR_NETWORK => 1]));
+    }
+
+    /**
+     * @param list<string> $hops
+     */
+    private function chain(array $hops): string
+    {
+        return implode(', ', $hops);
     }
 }
