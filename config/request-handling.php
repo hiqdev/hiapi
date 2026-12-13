@@ -73,9 +73,22 @@ return [
         ],
     ],
 
-    \hiapi\Core\Http\Psr15\Middleware\UserRealIpMiddleware::class => [
+    \hiapi\Core\Http\TrustedNetworks::class => [
         '__construct()' => [
             $params['hiapi.trustedRemoteNetworks'],
+        ],
+    ],
+
+    \hiapi\Core\Http\RealIpResolver::class => [
+        '__construct()' => [
+            yii::referenceTo(\hiapi\Core\Http\TrustedNetworks::class),
+        ],
+    ],
+
+    \hiapi\Core\Http\Psr15\Middleware\UserRealIpMiddleware::class => [
+        '__construct()' => [
+            yii::referenceTo(\hiapi\Core\Http\RealIpResolver::class),
+            yii::referenceTo(\hiapi\Core\Http\TrustedNetworks::class),
         ],
     ],
 

@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 namespace hiapi\Core\Http\Psr15\Middleware;
 
-use hiapi\Core\Utils\CIDR;
+use hiapi\Core\Http\RealIpResolver;
+use hiapi\Core\Http\TrustedNetworks;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -14,12 +15,9 @@ class UserRealIpMiddleware implements MiddlewareInterface
     public const ATTRIBUTE_NAME = 'user-real-ip';
 
     public function __construct(
-        /**
-         * @var array<string, mixed> Networks than are allowed to override client IP
-         */
-        private readonly array $trustedNets
-    )
-    {
+        private readonly RealIpResolver $realIpResolver,
+        private readonly TrustedNetworks $trustedNetworks,
+    ) {
     }
 
     /**
@@ -35,7 +33,7 @@ class UserRealIpMiddleware implements MiddlewareInterface
         $clientIp = $this->getClientIp($request);
         $request = $request->withAttribute(self::ATTRIBUTE_NAME, $clientIp);
 
-        if (!$this->isIpTrusted($clientIp)) {
+        if (!$this->trustedNetworks->contains($clientIp)) {
             return $request;
         }
 
@@ -47,22 +45,12 @@ class UserRealIpMiddleware implements MiddlewareInterface
         return $this->setNewIp($request, $userIp);
     }
 
-    private function isIpTrusted(string $ip): bool
-    {
-        return CIDR::matchBulk($ip, $this->trustedNets);
-    }
-
     private function getClientIp(ServerRequestInterface $request): string
     {
-        $ip = $request->getServerParams()['REMOTE_ADDR'] ?? '';
-
-        if (!$this->isIpTrusted($ip) || !$request->hasHeader('X-Forwarded-For')) {
-            return $ip;
-        }
-
-        $ipsChain = array_map(trim(...), explode(',', $request->getHeaderLine('X-Forwarded-For')));
-
-        return filter_var($ipsChain[0] ?? '', FILTER_VALIDATE_IP) ?: $ip;
+        return $this->realIpResolver->resolve(
+            $request->getServerParams()['REMOTE_ADDR'] ?? '',
+            $request->getHeaderLine('X-Forwarded-For'),
+        );
     }
 
     private function getUserIp(ServerRequestInterface $request): string
