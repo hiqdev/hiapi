@@ -11,16 +11,16 @@ final class RealIpResolver
 
     public function resolve(string $remoteAddr, string $forwardedFor): string
     {
-        $current = $remoteAddr;
+        $realIp = $remoteAddr;
 
         foreach ($this->addressesFromNearest($forwardedFor) as $address) {
-            if (!$this->isReliable($address, $current)) {
+            if (!$this->isReliable($address, $realIp)) {
                 break;
             }
-            $current = $address;
+            $realIp = $address;
         }
 
-        return $current;
+        return $realIp;
     }
 
     /**
