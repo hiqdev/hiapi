@@ -95,6 +95,7 @@ return [
         '__construct()' => [
             yii::referenceTo(\hiapi\Core\Http\RealIpResolver::class),
             yii::referenceTo(\hiapi\Core\Http\UserIpPolicy::class),
+            yii::referenceTo(\hiapi\Core\Http\PassedUserIp::class),
         ],
     ],
 

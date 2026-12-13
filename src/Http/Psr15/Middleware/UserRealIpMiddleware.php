@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace hiapi\Core\Http\Psr15\Middleware;
 
+use hiapi\Core\Http\PassedUserIp;
 use hiapi\Core\Http\RealIpResolver;
 use hiapi\Core\Http\UserIpPolicy;
 use Psr\Http\Message\ResponseInterface;
@@ -15,12 +16,11 @@ class UserRealIpMiddleware implements MiddlewareInterface
     public const ATTRIBUTE_NAME = 'user-real-ip';
 
     private const FORWARDED_FOR_HEADER = 'X-Forwarded-For';
-    private const USER_IP_HEADER = 'X-User-Ip';
-    private const USER_IP_PARAM = 'auth_ip';
 
     public function __construct(
         private readonly RealIpResolver $realIpResolver,
         private readonly UserIpPolicy $userIpPolicy,
+        private readonly PassedUserIp $passedUserIp,
     ) {
     }
 
@@ -35,10 +35,10 @@ class UserRealIpMiddleware implements MiddlewareInterface
     private function withRealIp(ServerRequestInterface $request): ServerRequestInterface
     {
         $realIp = $this->resolveRealIp($request);
-        $userIp = $this->userIpPolicy->chooseUserIp($realIp, $this->findUserIp($request));
+        $userIp = $this->userIpPolicy->chooseUserIp($realIp, $this->passedUserIp->find($request));
 
         if ($userIp !== $realIp) {
-            $this->forgetUserIpParam();
+            $this->passedUserIp->forget();
         }
 
         return $request->withAttribute(self::ATTRIBUTE_NAME, $userIp);
@@ -50,22 +50,5 @@ class UserRealIpMiddleware implements MiddlewareInterface
             $request->getServerParams()['REMOTE_ADDR'] ?? '',
             $request->getHeaderLine(self::FORWARDED_FOR_HEADER),
         );
-    }
-
-    private function findUserIp(ServerRequestInterface $request): string
-    {
-        $userIp = $request->getHeaderLine(self::USER_IP_HEADER) ?: $this->findParam($request, self::USER_IP_PARAM);
-
-        return filter_var($userIp, FILTER_VALIDATE_IP) ?: '';
-    }
-
-    private function findParam(ServerRequestInterface $request, string $name): ?string
-    {
-        return $request->getParsedBody()[$name] ?? $request->getQueryParams()[$name] ?? null;
-    }
-
-    private function forgetUserIpParam(): void
-    {
-        unset($_REQUEST[self::USER_IP_PARAM]);
     }
 }
