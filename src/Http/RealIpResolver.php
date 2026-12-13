@@ -11,21 +11,21 @@ final class RealIpResolver
 
     public function resolve(string $remoteAddr, string $forwardedFor): string
     {
-        $realIp = $remoteAddr;
+        $current = $remoteAddr;
 
-        foreach ($this->hopsFromNearest($forwardedFor) as $hop) {
-            if (!$this->canTrustHopReportedBy($hop, $realIp)) {
+        foreach ($this->addressesFromNearest($forwardedFor) as $address) {
+            if (!$this->isOurServer($current) || !$this->isIp($address)) {
                 break;
             }
-            $realIp = $hop;
+            $current = $address;
         }
 
-        return $realIp;
+        return $current;
     }
 
-    private function canTrustHopReportedBy(string $hop, string $reporter): bool
+    private function isOurServer(string $ip): bool
     {
-        return $this->trustedNetworks->contains($reporter) && $this->isIp($hop);
+        return $this->trustedNetworks->contains($ip);
     }
 
     private function isIp(string $value): bool
@@ -36,7 +36,7 @@ final class RealIpResolver
     /**
      * @return list<string>
      */
-    private function hopsFromNearest(string $forwardedFor): array
+    private function addressesFromNearest(string $forwardedFor): array
     {
         return array_reverse(array_map('trim', explode(',', $forwardedFor)));
     }
