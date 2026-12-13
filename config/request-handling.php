@@ -85,10 +85,16 @@ return [
         ],
     ],
 
+    \hiapi\Core\Http\UserIpPolicy::class => [
+        '__construct()' => [
+            yii::referenceTo(\hiapi\Core\Http\TrustedNetworks::class),
+        ],
+    ],
+
     \hiapi\Core\Http\Psr15\Middleware\UserRealIpMiddleware::class => [
         '__construct()' => [
             yii::referenceTo(\hiapi\Core\Http\RealIpResolver::class),
-            yii::referenceTo(\hiapi\Core\Http\TrustedNetworks::class),
+            yii::referenceTo(\hiapi\Core\Http\UserIpPolicy::class),
         ],
     ],
 

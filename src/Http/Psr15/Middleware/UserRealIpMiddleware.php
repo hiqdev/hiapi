@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace hiapi\Core\Http\Psr15\Middleware;
 
 use hiapi\Core\Http\RealIpResolver;
-use hiapi\Core\Http\TrustedNetworks;
+use hiapi\Core\Http\UserIpPolicy;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -20,7 +20,7 @@ class UserRealIpMiddleware implements MiddlewareInterface
 
     public function __construct(
         private readonly RealIpResolver $realIpResolver,
-        private readonly TrustedNetworks $trustedNetworks,
+        private readonly UserIpPolicy $userIpPolicy,
     ) {
     }
 
@@ -35,18 +35,11 @@ class UserRealIpMiddleware implements MiddlewareInterface
     private function withRealIp(ServerRequestInterface $request): ServerRequestInterface
     {
         $realIp = $this->resolveRealIp($request);
-        $request = $request->withAttribute(self::ATTRIBUTE_NAME, $realIp);
+        $userIp = $this->userIpPolicy->chooseUserIp($realIp, $this->findUserIp($request));
 
-        if (!$this->trustedNetworks->contains($realIp)) {
-            return $request;
+        if ($userIp !== $realIp) {
+            $this->forgetUserIpParam();
         }
-
-        $userIp = $this->findUserIp($request);
-        if ($userIp === '' || $userIp === $realIp) {
-            return $request;
-        }
-
-        $this->forgetUserIpParam();
 
         return $request->withAttribute(self::ATTRIBUTE_NAME, $userIp);
     }

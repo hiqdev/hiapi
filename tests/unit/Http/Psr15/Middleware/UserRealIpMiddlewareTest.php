@@ -6,6 +6,7 @@ namespace hiapi\tests\unit\Http\Psr15\Middleware;
 use hiapi\Core\Http\Psr15\Middleware\UserRealIpMiddleware;
 use hiapi\Core\Http\RealIpResolver;
 use hiapi\Core\Http\TrustedNetworks;
+use hiapi\Core\Http\UserIpPolicy;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\ServerRequest;
 use PHPUnit\Framework\TestCase;
@@ -68,7 +69,7 @@ class UserRealIpMiddlewareTest extends TestCase
     private function realIpSeenByTheNextHandler(ServerRequestInterface $request): mixed
     {
         $trustedNetworks = new TrustedNetworks([self::OUR_NETWORK => 1]);
-        $middleware = new UserRealIpMiddleware(new RealIpResolver($trustedNetworks), $trustedNetworks);
+        $middleware = new UserRealIpMiddleware(new RealIpResolver($trustedNetworks), new UserIpPolicy($trustedNetworks));
         $nextHandler = new class implements RequestHandlerInterface {
             public ?ServerRequestInterface $request = null;
 
