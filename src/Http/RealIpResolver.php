@@ -13,7 +13,7 @@ final class RealIpResolver
     {
         $current = $remoteAddr;
 
-        foreach ($this->parseFromRight($forwardedFor) as $address) {
+        foreach ($this->addressesFromNearest($forwardedFor) as $address) {
             if (!$this->isReliable($address, $current)) {
                 break;
             }
@@ -26,7 +26,7 @@ final class RealIpResolver
     /**
      * @return list<string>
      */
-    private function parseFromRight(string $forwardedFor): array
+    private function addressesFromNearest(string $forwardedFor): array
     {
         return array_reverse(array_map('trim', explode(',', $forwardedFor)));
     }
