@@ -14,6 +14,10 @@ class UserRealIpMiddleware implements MiddlewareInterface
 {
     public const ATTRIBUTE_NAME = 'user-real-ip';
 
+    private const FORWARDED_FOR_HEADER = 'X-Forwarded-For';
+    private const USER_IP_HEADER = 'X-User-Ip';
+    private const USER_IP_PARAM = 'auth_ip';
+
     public function __construct(
         private readonly RealIpResolver $realIpResolver,
         private readonly TrustedNetworks $trustedNetworks,
@@ -25,50 +29,50 @@ class UserRealIpMiddleware implements MiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        return $handler->handle($this->prepare($request));
+        return $handler->handle($this->withRealIp($request));
     }
 
-    private function prepare(ServerRequestInterface $request): ServerRequestInterface
+    private function withRealIp(ServerRequestInterface $request): ServerRequestInterface
     {
-        $clientIp = $this->getClientIp($request);
-        $request = $request->withAttribute(self::ATTRIBUTE_NAME, $clientIp);
+        $realIp = $this->resolveRealIp($request);
+        $request = $request->withAttribute(self::ATTRIBUTE_NAME, $realIp);
 
-        if (!$this->trustedNetworks->contains($clientIp)) {
+        if (!$this->trustedNetworks->contains($realIp)) {
             return $request;
         }
 
-        $userIp = $this->getUserIp($request);
-        if ($userIp === '' || $userIp === $clientIp) {
+        $userIp = $this->findUserIp($request);
+        if ($userIp === '' || $userIp === $realIp) {
             return $request;
         }
 
-        return $this->setNewIp($request, $userIp);
+        $this->forgetUserIpParam();
+
+        return $request->withAttribute(self::ATTRIBUTE_NAME, $userIp);
     }
 
-    private function getClientIp(ServerRequestInterface $request): string
+    private function resolveRealIp(ServerRequestInterface $request): string
     {
         return $this->realIpResolver->resolve(
             $request->getServerParams()['REMOTE_ADDR'] ?? '',
-            $request->getHeaderLine('X-Forwarded-For'),
+            $request->getHeaderLine(self::FORWARDED_FOR_HEADER),
         );
     }
 
-    private function getUserIp(ServerRequestInterface $request): string
+    private function findUserIp(ServerRequestInterface $request): string
     {
-        $change = $request->getHeaderLine('X-User-Ip') ?: $this->getParam($request, 'auth_ip');
+        $userIp = $request->getHeaderLine(self::USER_IP_HEADER) ?: $this->findParam($request, self::USER_IP_PARAM);
 
-        return filter_var($change, FILTER_VALIDATE_IP) ?: '';
+        return filter_var($userIp, FILTER_VALIDATE_IP) ?: '';
     }
 
-    private function setNewIp(ServerRequestInterface $request, string $ip)
-    {
-        unset($_REQUEST['auth_ip']);
-
-        return $request->withAttribute(self::ATTRIBUTE_NAME, $ip);
-    }
-
-    private function getParam(ServerRequestInterface $request, string $name): ?string
+    private function findParam(ServerRequestInterface $request, string $name): ?string
     {
         return $request->getParsedBody()[$name] ?? $request->getQueryParams()[$name] ?? null;
+    }
+
+    private function forgetUserIpParam(): void
+    {
+        unset($_REQUEST[self::USER_IP_PARAM]);
     }
 }
