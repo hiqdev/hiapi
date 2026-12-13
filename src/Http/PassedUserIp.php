@@ -24,6 +24,8 @@ final class PassedUserIp
 
     private function findParam(ServerRequestInterface $request): ?string
     {
-        return $request->getParsedBody()[self::PARAM] ?? $request->getQueryParams()[self::PARAM] ?? null;
+        $value = $request->getParsedBody()[self::PARAM] ?? $request->getQueryParams()[self::PARAM] ?? null;
+
+        return is_string($value) ? $value : null;
     }
 }
