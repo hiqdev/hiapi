@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace hiapi\tests\unit\Http\Psr15\Middleware;
 
 use hiapi\Core\Http\Psr15\Middleware\UserRealIpMiddleware;
+use hiapi\Core\Http\PassedUserIp;
+use hiapi\Core\Http\RealIpResolver;
+use hiapi\Core\Http\TrustedNetworks;
+use hiapi\Core\Http\UserIpPolicy;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -14,26 +18,121 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class UserRealIpMiddlewareTest extends TestCase
 {
-    private const TRUSTED_PROXY = '10.0.0.5';
-    private const UNTRUSTED_CLIENT = '203.0.113.7';
-    private const FORWARDED_CLIENT = '198.51.100.20';
+    private const OUR_NETWORK = '10.0.0.0/8';
+    private const OUR_PROXY = '10.0.0.5';
+    private const OUR_BACKEND = '10.0.0.6';
+    private const CLIENT = '203.0.113.7';
+    private const FORGED_OURS = '10.0.0.9';
+    private const END_USER = '192.0.2.50';
+    private const OTHER_USER = '192.0.2.60';
 
-    public static function clientIpProvider(): iterable
+    public function testOurBackendPassesTheEndUserIp(): void
     {
-        yield 'untrusted remote ignores the header' => [self::UNTRUSTED_CLIENT, self::FORWARDED_CLIENT, self::UNTRUSTED_CLIENT];
-        yield 'trusted proxy without the header' => [self::TRUSTED_PROXY, null, self::TRUSTED_PROXY];
-        yield 'trusted proxy forwards a valid IP' => [self::TRUSTED_PROXY, self::FORWARDED_CLIENT . ', 10.0.0.6', self::FORWARDED_CLIENT];
-        yield 'trusted proxy forwards a non-IP value' => [self::TRUSTED_PROXY, 'unknown', self::TRUSTED_PROXY];
-        yield 'trusted proxy forwards an empty value' => [self::TRUSTED_PROXY, '', self::TRUSTED_PROXY];
-        yield 'trusted proxy forwards an IP with a port' => [self::TRUSTED_PROXY, self::FORWARDED_CLIENT . ':443', self::TRUSTED_PROXY];
+        $request = $this->createRequest(self::OUR_PROXY, [
+            'X-Forwarded-For' => self::OUR_BACKEND,
+            'X-User-Ip' => self::END_USER,
+        ]);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::END_USER, $realIp);
     }
 
-    #[DataProvider('clientIpProvider')]
-    public function testClientIp(string $remoteAddr, ?string $forwardedFor, string $expectedIp): void
+    public function testOutsiderCannotPassAnEndUserIp(): void
     {
-        $headers = $forwardedFor === null ? [] : ['X-Forwarded-For' => $forwardedFor];
-        $request = new ServerRequest(['REMOTE_ADDR' => $remoteAddr], [], '/', 'GET', 'php://memory', $headers);
-        $handler = new class implements RequestHandlerInterface {
+        $request = $this->createRequest(self::CLIENT, [
+            'X-User-Ip' => self::END_USER,
+        ]);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::CLIENT, $realIp);
+    }
+
+    public function testEndUserIpBehindAForgedAddressOfOurNetworkIsIgnored(): void
+    {
+        $request = $this->createRequest(self::OUR_PROXY, [
+            'X-Forwarded-For' => self::FORGED_OURS . ', ' . self::CLIENT,
+            'X-User-Ip' => self::END_USER,
+        ]);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::CLIENT, $realIp);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, array<string, string>}>
+     */
+    public static function parameterPlaces(): iterable
+    {
+        yield 'in the body' => [['auth_ip' => self::END_USER], []];
+        yield 'in the query' => [[], ['auth_ip' => self::END_USER]];
+    }
+
+    /**
+     * @param array<string, string> $body
+     * @param array<string, string> $query
+     */
+    #[DataProvider('parameterPlaces')]
+    public function testOurBackendPassesTheEndUserIpAsParameter(array $body, array $query): void
+    {
+        $request = $this->createRequest(self::OUR_PROXY, ['X-Forwarded-For' => self::OUR_BACKEND])
+            ->withParsedBody($body)
+            ->withQueryParams($query);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::END_USER, $realIp);
+    }
+
+    public function testHeaderWinsOverParameter(): void
+    {
+        $request = $this->createRequest(self::OUR_PROXY, [
+            'X-Forwarded-For' => self::OUR_BACKEND,
+            'X-User-Ip' => self::END_USER,
+        ])->withParsedBody(['auth_ip' => self::OTHER_USER]);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::END_USER, $realIp);
+    }
+
+    public function testInvalidEndUserIpIsIgnored(): void
+    {
+        $request = $this->createRequest(self::OUR_PROXY, [
+            'X-Forwarded-For' => self::OUR_BACKEND,
+            'X-User-Ip' => 'not an IP',
+        ]);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::OUR_BACKEND, $realIp);
+    }
+
+    public function testMalformedParameterIsIgnored(): void
+    {
+        $request = $this->createRequest(self::CLIENT, [])
+            ->withParsedBody(['auth_ip' => [self::END_USER]]);
+
+        $realIp = $this->realIpSeenByTheNextHandler($request);
+
+        $this->assertSame(self::CLIENT, $realIp);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    private function createRequest(string $remoteAddr, array $headers): ServerRequestInterface
+    {
+        return new ServerRequest(['REMOTE_ADDR' => $remoteAddr], [], '/', 'GET', 'php://memory', $headers);
+    }
+
+    private function realIpSeenByTheNextHandler(ServerRequestInterface $request): mixed
+    {
+        $trustedNetworks = new TrustedNetworks([self::OUR_NETWORK => 1]);
+        $middleware = new UserRealIpMiddleware(new RealIpResolver($trustedNetworks), new UserIpPolicy($trustedNetworks), new PassedUserIp());
+        $nextHandler = new class implements RequestHandlerInterface {
             public ?ServerRequestInterface $request = null;
 
             public function handle(ServerRequestInterface $request): ResponseInterface
@@ -44,8 +143,8 @@ class UserRealIpMiddlewareTest extends TestCase
             }
         };
 
-        (new UserRealIpMiddleware(['10.0.0.0/8' => 1]))->process($request, $handler);
+        $middleware->process($request, $nextHandler);
 
-        $this->assertSame($expectedIp, $handler->request->getAttribute(UserRealIpMiddleware::ATTRIBUTE_NAME));
+        return $nextHandler->request?->getAttribute(UserRealIpMiddleware::ATTRIBUTE_NAME);
     }
 }

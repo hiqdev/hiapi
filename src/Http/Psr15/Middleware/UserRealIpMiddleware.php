@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace hiapi\Core\Http\Psr15\Middleware;
 
-use hiapi\Core\Utils\CIDR;
+use hiapi\Core\Http\PassedUserIp;
+use hiapi\Core\Http\RealIpResolver;
+use hiapi\Core\Http\UserIpPolicy;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -13,13 +15,13 @@ class UserRealIpMiddleware implements MiddlewareInterface
 {
     public const ATTRIBUTE_NAME = 'user-real-ip';
 
+    private const FORWARDED_FOR_HEADER = 'X-Forwarded-For';
+
     public function __construct(
-        /**
-         * @var array<string, mixed> Networks than are allowed to override client IP
-         */
-        private readonly array $trustedNets
-    )
-    {
+        private readonly RealIpResolver $realIpResolver,
+        private readonly UserIpPolicy $userIpPolicy,
+        private readonly PassedUserIp $passedUserIp,
+    ) {
     }
 
     /**
@@ -27,60 +29,26 @@ class UserRealIpMiddleware implements MiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        return $handler->handle($this->prepare($request));
+        return $handler->handle($this->withRealIp($request));
     }
 
-    private function prepare(ServerRequestInterface $request): ServerRequestInterface
+    private function withRealIp(ServerRequestInterface $request): ServerRequestInterface
     {
-        $clientIp = $this->getClientIp($request);
-        $request = $request->withAttribute(self::ATTRIBUTE_NAME, $clientIp);
+        $realIp = $this->resolveRealIp($request);
+        $userIp = $this->userIpPolicy->chooseUserIp($realIp, $this->passedUserIp->find($request));
 
-        if (!$this->isIpTrusted($clientIp)) {
-            return $request;
+        if ($userIp !== $realIp) {
+            $this->passedUserIp->forget();
         }
 
-        $userIp = $this->getUserIp($request);
-        if ($userIp === '' || $userIp === $clientIp) {
-            return $request;
-        }
-
-        return $this->setNewIp($request, $userIp);
+        return $request->withAttribute(self::ATTRIBUTE_NAME, $userIp);
     }
 
-    private function isIpTrusted(string $ip): bool
+    private function resolveRealIp(ServerRequestInterface $request): string
     {
-        return CIDR::matchBulk($ip, $this->trustedNets);
-    }
-
-    private function getClientIp(ServerRequestInterface $request): string
-    {
-        $ip = $request->getServerParams()['REMOTE_ADDR'] ?? '';
-
-        if (!$this->isIpTrusted($ip) || !$request->hasHeader('X-Forwarded-For')) {
-            return $ip;
-        }
-
-        $ipsChain = array_map(trim(...), explode(',', $request->getHeaderLine('X-Forwarded-For')));
-
-        return filter_var($ipsChain[0] ?? '', FILTER_VALIDATE_IP) ?: $ip;
-    }
-
-    private function getUserIp(ServerRequestInterface $request): string
-    {
-        $change = $request->getHeaderLine('X-User-Ip') ?: $this->getParam($request, 'auth_ip');
-
-        return filter_var($change, FILTER_VALIDATE_IP) ?: '';
-    }
-
-    private function setNewIp(ServerRequestInterface $request, string $ip)
-    {
-        unset($_REQUEST['auth_ip']);
-
-        return $request->withAttribute(self::ATTRIBUTE_NAME, $ip);
-    }
-
-    private function getParam(ServerRequestInterface $request, string $name): ?string
-    {
-        return $request->getParsedBody()[$name] ?? $request->getQueryParams()[$name] ?? null;
+        return $this->realIpResolver->resolve(
+            $request->getServerParams()['REMOTE_ADDR'] ?? '',
+            $request->getHeaderLine(self::FORWARDED_FOR_HEADER),
+        );
     }
 }
